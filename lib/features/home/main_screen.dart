@@ -108,41 +108,8 @@ class MainScreen extends StatelessWidget {
           const SizedBox(width: 4),
         ],
       ),
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.check_circle_outline_rounded,
-                  size: 46,
-                  color: ArsifColors.success,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'أهلاً بك، ${user?.displayName ?? ''}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: ArsifColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'الشاشة الرئيسية جاهزة للتخطيط والبناء',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: ArsifColors.inkMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      body: const SafeArea(
+        child: SizedBox.expand(),
       ),
     );
   }

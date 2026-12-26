@@ -97,17 +97,7 @@ class _LoginScreenState extends State<LoginScreen>
                           letterSpacing: -0.2,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'نظام إدارة المؤسسة المتكامل ERP',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w500,
-                          color: ArsifColors.inkMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 26),
 
                       // Flat Architectural arsif Login Panel
                       Container(
@@ -123,16 +113,6 @@ class _LoginScreenState extends State<LoginScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const Text(
-                                'تسجيل الدخول',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: ArsifColors.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-
                               // Username Field
                               const Text(
                                 'اسم المستخدم',
@@ -263,7 +243,7 @@ class _LoginScreenState extends State<LoginScreen>
                                           color: Colors.white,
                                         ),
                                       )
-                                    : const Text('دخول إلى النظام'),
+                                    : const Text('تسجيل الدخول'),
                               ),
                             ],
                           ),
