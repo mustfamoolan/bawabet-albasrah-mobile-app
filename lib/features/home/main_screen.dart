@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/auth/auth_service.dart';
+import '../../core/pwa/pwa_install_bridge.dart';
+import '../../core/pwa/pwa_install_sheet.dart';
 import '../../core/theme/arsif_theme.dart';
 
 /// Clean empty Main Screen shell after successful sign-in.
@@ -96,6 +98,16 @@ class MainScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          if (PwaInstallBridge.isWeb && !PwaInstallBridge.isStandalone)
+            IconButton(
+              tooltip: 'تثبيت التطبيق',
+              onPressed: () => PwaInstallSheet.show(context),
+              icon: const Icon(
+                Icons.install_mobile_rounded,
+                size: 21,
+                color: ArsifColors.ink,
+              ),
+            ),
           IconButton(
             tooltip: 'تسجيل الخروج',
             onPressed: () => _confirmLogout(context),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/auth/auth_service.dart';
+import '../../core/pwa/pwa_install_sheet.dart';
 import '../../core/theme/arsif_theme.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -36,6 +37,9 @@ class _LoginScreenState extends State<LoginScreen>
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _animCtrl, curve: Curves.easeOutCubic));
     _animCtrl.forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) PwaInstallSheet.maybeShow(context);
+    });
   }
 
   @override

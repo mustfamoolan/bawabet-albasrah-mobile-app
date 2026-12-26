@@ -64,6 +64,45 @@
     <img src="icons/Icon-192.png" alt="بوابة البصرة" />
     <div class="title">بوابة البصرة</div>
   </div>
+  <script>
+    (function () {
+      var deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+      });
+      window.__bawabetPwa = {
+        isStandalone: function () {
+          return (
+            window.matchMedia('(display-mode: standalone)').matches ||
+            window.navigator.standalone === true
+          );
+        },
+        isIOS: function () {
+          var ua = window.navigator.userAgent || '';
+          return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        },
+        canPrompt: function () {
+          return deferredPrompt !== null;
+        },
+        triggerInstall: function () {
+          if (!deferredPrompt) return Promise.resolve('unavailable');
+          var p = deferredPrompt;
+          deferredPrompt = null;
+          return p.prompt().then(function () {
+            return p.userChoice.then(function (choice) {
+              return choice && choice.outcome ? choice.outcome : 'dismissed';
+            });
+          }).catch(function () {
+            return 'error';
+          });
+        }
+      };
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
   <script>
     window.addEventListener('flutter-first-frame', function () {
