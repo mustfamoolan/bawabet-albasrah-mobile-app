@@ -5,8 +5,13 @@ $targetDir = Join-Path $workspaceRoot "backend\public\m"
 
 Push-Location $mobileRoot
 try {
-  Write-Host "Building Flutter Mobile PWA (/m/)..." -ForegroundColor Cyan
-  flutter build web --base-href "/m/" --release
+  $gitSha = (git rev-parse --short HEAD 2>$null)
+  if (-not $gitSha) { $gitSha = "local" }
+  $buildId = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmmss") + "-" + $gitSha.Trim()
+  $builtAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+
+  Write-Host "Building Flutter Mobile PWA (/m/) [build: $buildId]..." -ForegroundColor Cyan
+  flutter build web --base-href "/m/" --pwa-strategy=none --release
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   if (Test-Path $targetDir) {
@@ -14,7 +19,37 @@ try {
   }
   New-Item -ItemType Directory -Force $targetDir | Out-Null
   Copy-Item -Recurse -Force (Join-Path $mobileRoot "build\web\*") $targetDir
-  Write-Host "Synced Flutter Mobile PWA -> $targetDir" -ForegroundColor Green
+
+  # 1. Stamp version.json with unique build_id for instant PWA auto-update detection
+  $versionPath = Join-Path $targetDir "version.json"
+  $versionObj = [ordered]@{
+    app_name     = "bawabet_mobile"
+    version      = "1.0.0"
+    build_number = $buildId
+    build_id     = $buildId
+    built_at     = $builtAt
+    package_name = "bawabet_mobile"
+  }
+  $versionObj | ConvertTo-Json | Set-Content -Path $versionPath -Encoding UTF8
+
+  # 2. Stamp __BAWABET_BUILD_ID__ inside index.html & cache-bust flutter_bootstrap.js
+  $indexPath = Join-Path $targetDir "index.html"
+  if (Test-Path $indexPath) {
+    $html = Get-Content -Path $indexPath -Raw -Encoding UTF8
+    $html = $html.Replace("__BAWABET_BUILD_ID__", $buildId)
+    $html = $html.Replace('src="flutter_bootstrap.js"', "src=`"flutter_bootstrap.js?v=$buildId`"")
+    Set-Content -Path $indexPath -Value $html -Encoding UTF8
+  }
+
+  # 3. Cache-bust main.dart.js inside flutter_bootstrap.js so iOS/Android PWAs never load stale JS
+  $bootstrapPath = Join-Path $targetDir "flutter_bootstrap.js"
+  if (Test-Path $bootstrapPath) {
+    $bs = Get-Content -Path $bootstrapPath -Raw -Encoding UTF8
+    $bs = $bs.Replace('"main.dart.js"', "`"main.dart.js?v=$buildId`"")
+    Set-Content -Path $bootstrapPath -Value $bs -Encoding UTF8
+  }
+
+  Write-Host "Synced Flutter Mobile PWA -> $targetDir (build_id: $buildId)" -ForegroundColor Green
 } finally {
   Pop-Location
 }

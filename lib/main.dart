@@ -1,75 +1,51 @@
 import 'package:flutter/material.dart';
-import 'core/auth/auth_service.dart';
-import 'core/settings/app_settings_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/providers/app_providers.dart';
 import 'core/theme/arsif_theme.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/main_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const BawabetMobileApp());
+  runApp(
+    const ProviderScope(
+      child: BawabetMobileApp(),
+    ),
+  );
 }
 
-class BawabetMobileApp extends StatefulWidget {
+class BawabetMobileApp extends ConsumerWidget {
   const BawabetMobileApp({super.key});
 
   @override
-  State<BawabetMobileApp> createState() => _BawabetMobileAppState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(appSettingsProvider);
+    final auth = ref.watch(authProvider);
 
-class _BawabetMobileAppState extends State<BawabetMobileApp> {
-  final AuthController _auth = AuthController();
-  final AppSettingsController _settings = AppSettingsController();
+    // Keep SSE realtime & PWA auto-update watchers alive at app root
+    ref.watch(realtimeProvider);
+    ref.watch(pwaUpdateProvider);
 
-  @override
-  void initState() {
-    super.initState();
-    _settings.load();
-    _auth.bootstrapSession();
-  }
-
-  @override
-  void dispose() {
-    _auth.dispose();
-    _settings.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: Listenable.merge([_auth, _settings]),
-      builder: (context, _) {
-        return MaterialApp(
-          title: _settings.isAr ? 'بوابة البصرة' : 'Bawabet Al-Basrah',
-          debugShowCheckedModeBanner: false,
-          themeMode: _settings.themeMode,
-          theme: buildArsifTheme(brightness: Brightness.light),
-          darkTheme: buildArsifTheme(brightness: Brightness.dark),
-          builder: (context, child) {
-            return Directionality(
-              textDirection: _settings.textDirection,
-              child: child ?? const SizedBox.shrink(),
-            );
-          },
-          home: _auth.isInitializing
-              ? const _BootLoadingScreen()
-              : AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  child: _auth.isAuthenticated
-                      ? MainScreen(
-                          key: const ValueKey('main'),
-                          auth: _auth,
-                          settings: _settings,
-                        )
-                      : LoginScreen(
-                          key: const ValueKey('login'),
-                          auth: _auth,
-                          settings: _settings,
-                        ),
-                ),
+    return MaterialApp(
+      title: settings.isAr ? 'بوابة البصرة' : 'Bawabet Al-Basrah',
+      debugShowCheckedModeBanner: false,
+      themeMode: settings.themeMode,
+      theme: buildArsifTheme(brightness: Brightness.light),
+      darkTheme: buildArsifTheme(brightness: Brightness.dark),
+      builder: (context, child) {
+        return Directionality(
+          textDirection: settings.textDirection,
+          child: child ?? const SizedBox.shrink(),
         );
       },
+      home: auth.isInitializing
+          ? const _BootLoadingScreen()
+          : AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              child: auth.isAuthenticated
+                  ? const MainScreen(key: ValueKey('main'))
+                  : const LoginScreen(key: ValueKey('login')),
+            ),
     );
   }
 }

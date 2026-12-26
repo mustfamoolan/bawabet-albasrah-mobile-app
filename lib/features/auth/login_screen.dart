@@ -1,25 +1,18 @@
 import 'package:flutter/material.dart';
-import '../../core/auth/auth_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/i18n/app_strings.dart';
+import '../../core/providers/app_providers.dart';
 import '../../core/pwa/pwa_install_sheet.dart';
-import '../../core/settings/app_settings_controller.dart';
 import '../../core/theme/arsif_tokens.dart';
 
-class LoginScreen extends StatefulWidget {
-  final AuthController auth;
-  final AppSettingsController settings;
-
-  const LoginScreen({
-    super.key,
-    required this.auth,
-    required this.settings,
-  });
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen>
+class _LoginScreenState extends ConsumerState<LoginScreen>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _usernameCtrl = TextEditingController();
@@ -62,10 +55,10 @@ class _LoginScreenState extends State<LoginScreen>
     setState(() => _errorMsg = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final err = await widget.auth.login(
-      _usernameCtrl.text,
-      _passwordCtrl.text,
-    );
+    final err = await ref.read(authProvider.notifier).login(
+          _usernameCtrl.text,
+          _passwordCtrl.text,
+        );
     if (!mounted) return;
     if (err != null) {
       setState(() => _errorMsg = err);
@@ -75,8 +68,10 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   Widget build(BuildContext context) {
     final c = context.arsif;
-    final s = AppStrings(widget.settings.isAr);
-    final busy = widget.auth.isSubmitting;
+    final settings = ref.watch(appSettingsProvider);
+    final auth = ref.watch(authProvider);
+    final s = AppStrings(settings.isAr);
+    final busy = auth.isSubmitting;
 
     return Scaffold(
       backgroundColor: c.canvas,

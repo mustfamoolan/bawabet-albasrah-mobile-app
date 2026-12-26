@@ -1,168 +1,166 @@
 import 'package:flutter/material.dart';
-import '../auth/auth_service.dart';
 
-/// Single source of truth for mobile navigation destinations (Primary Dock + Launcher Grid).
+/// Describes a navigable ERP module inside Bawabet Al-Basrah Mobile.
 class MobileDestination {
   final String id;
-  final IconData icon;
-  final IconData activeIcon;
   final String labelAr;
   final String labelEn;
+  final IconData icon;
+  final IconData activeIcon;
   final String? permission;
-  final bool devOnly;
-  final bool primaryDock;
+  final bool inPrimaryDock;
 
   const MobileDestination({
     required this.id,
-    required this.icon,
-    required this.activeIcon,
     required this.labelAr,
     required this.labelEn,
+    required this.icon,
+    required this.activeIcon,
     this.permission,
-    this.devOnly = false,
-    this.primaryDock = false,
+    this.inPrimaryDock = false,
   });
 
   String label(bool isAr) => isAr ? labelAr : labelEn;
 }
 
+/// Central RBAC-filtered registry of all mobile destinations.
 class MobileDestinations {
   static const List<MobileDestination> all = [
-    // Primary Floating Bottom Dock (4 core tabs)
+    // Primary 4 items shown directly inside the floating bottom pill
     MobileDestination(
       id: 'home',
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
       labelAr: 'الرئيسية',
       labelEn: 'Home',
-      primaryDock: true,
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      inPrimaryDock: true,
     ),
     MobileDestination(
       id: 'contracts',
-      icon: Icons.description_outlined,
-      activeIcon: Icons.description_rounded,
       labelAr: 'العقود',
       labelEn: 'Contracts',
+      icon: Icons.description_outlined,
+      activeIcon: Icons.description_rounded,
       permission: 'contracts.view',
-      primaryDock: true,
+      inPrimaryDock: true,
     ),
     MobileDestination(
       id: 'invoices',
-      icon: Icons.receipt_long_outlined,
-      activeIcon: Icons.receipt_long_rounded,
       labelAr: 'الفواتير',
       labelEn: 'Invoices',
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long_rounded,
       permission: 'invoices.view',
-      primaryDock: true,
+      inPrimaryDock: true,
     ),
     MobileDestination(
       id: 'accounts',
-      icon: Icons.account_balance_outlined,
-      activeIcon: Icons.account_balance_rounded,
       labelAr: 'الحسابات',
       labelEn: 'Accounts',
-      permission: 'reports.invoices.view',
-      primaryDock: true,
+      icon: Icons.account_balance_outlined,
+      activeIcon: Icons.account_balance_rounded,
+      permission: 'reports.view',
+      inPrimaryDock: true,
     ),
 
-    // Launcher Grid Modules (opened by the detached circular button)
+    // Additional ERP modules shown inside the floating 4-column launcher grid
     MobileDestination(
-      id: 'tree',
+      id: 'invoices_tree',
+      labelAr: 'شجرة العقود',
+      labelEn: 'Tree',
       icon: Icons.account_tree_outlined,
       activeIcon: Icons.account_tree_rounded,
-      labelAr: 'الشجرة',
-      labelEn: 'Tree',
       permission: 'invoices.tree.view',
     ),
     MobileDestination(
-      id: 'call_offs',
-      icon: Icons.assignment_outlined,
-      activeIcon: Icons.assignment_rounded,
-      labelAr: 'أوامر العمل',
-      labelEn: 'Call-Offs',
-      permission: 'call_offs.view',
-    ),
-    MobileDestination(
-      id: 'storage',
-      icon: Icons.folder_outlined,
-      activeIcon: Icons.folder_rounded,
-      labelAr: 'الأرشيف',
-      labelEn: 'Archive',
-      permission: 'storage.view',
-    ),
-    MobileDestination(
-      id: 'hr',
-      icon: Icons.groups_outlined,
-      activeIcon: Icons.groups_rounded,
-      labelAr: 'الموظفون',
-      labelEn: 'HR',
-      permission: 'hr.employees.view',
-    ),
-    MobileDestination(
-      id: 'fleet',
-      icon: Icons.local_shipping_outlined,
-      activeIcon: Icons.local_shipping_rounded,
-      labelAr: 'الآليات',
-      labelEn: 'Fleet',
-      permission: 'fleet.vehicles.view',
+      id: 'treasury',
+      labelAr: 'الخزينة',
+      labelEn: 'Treasury',
+      icon: Icons.savings_outlined,
+      activeIcon: Icons.savings_rounded,
+      permission: 'treasury.view',
     ),
     MobileDestination(
       id: 'expenses',
-      icon: Icons.payments_outlined,
-      activeIcon: Icons.payments_rounded,
       labelAr: 'المصروفات',
       labelEn: 'Expenses',
+      icon: Icons.payments_outlined,
+      activeIcon: Icons.payments_rounded,
       permission: 'expenses.view',
     ),
     MobileDestination(
-      id: 'treasury',
-      icon: Icons.account_balance_wallet_outlined,
-      activeIcon: Icons.account_balance_wallet_rounded,
-      labelAr: 'الخزينة',
-      labelEn: 'Treasury',
-      permission: 'finance.treasury.view',
+      id: 'finance',
+      labelAr: 'المالية',
+      labelEn: 'Finance',
+      icon: Icons.balance_outlined,
+      activeIcon: Icons.balance_rounded,
+      permission: 'finance.view',
     ),
     MobileDestination(
-      id: 'finance_gl',
-      icon: Icons.menu_book_outlined,
-      activeIcon: Icons.menu_book_rounded,
-      labelAr: 'اليومية',
-      labelEn: 'Ledger',
-      permission: 'finance.journals.view',
+      id: 'hr',
+      labelAr: 'الموارد',
+      labelEn: 'HR',
+      icon: Icons.groups_outlined,
+      activeIcon: Icons.groups_rounded,
+      permission: 'hr.view',
+    ),
+    MobileDestination(
+      id: 'fleet',
+      labelAr: 'الأسطول',
+      labelEn: 'Fleet',
+      icon: Icons.local_shipping_outlined,
+      activeIcon: Icons.local_shipping_rounded,
+      permission: 'fleet.view',
+    ),
+    MobileDestination(
+      id: 'storage',
+      labelAr: 'الأرشيف',
+      labelEn: 'Archive',
+      icon: Icons.folder_outlined,
+      activeIcon: Icons.folder_rounded,
+      permission: 'storage.view',
     ),
     MobileDestination(
       id: 'users',
-      icon: Icons.admin_panel_settings_outlined,
-      activeIcon: Icons.admin_panel_settings_rounded,
       labelAr: 'المستخدمون',
       labelEn: 'Users',
+      icon: Icons.manage_accounts_outlined,
+      activeIcon: Icons.manage_accounts_rounded,
       permission: 'users.view',
     ),
     MobileDestination(
+      id: 'roles',
+      labelAr: 'الصلاحيات',
+      labelEn: 'Roles',
+      icon: Icons.admin_panel_settings_outlined,
+      activeIcon: Icons.admin_panel_settings_rounded,
+      permission: 'roles.view',
+    ),
+    MobileDestination(
       id: 'backups',
-      icon: Icons.backup_outlined,
-      activeIcon: Icons.backup_rounded,
       labelAr: 'النسخ',
       labelEn: 'Backups',
+      icon: Icons.cloud_done_outlined,
+      activeIcon: Icons.cloud_done_rounded,
       permission: 'backups.view',
     ),
   ];
 
-  static bool _allowed(MobileDestination d, AuthController auth) {
-    if (d.devOnly) return auth.user?.isProtected == true;
+  static bool _allowed(MobileDestination d, bool Function(String) hasPermission) {
     if (d.permission == null) return true;
-    return auth.hasPermission(d.permission!);
+    return hasPermission(d.permission!);
   }
 
-  static List<MobileDestination> dockItems(AuthController auth) {
-    return all.where((d) => d.primaryDock && _allowed(d, auth)).toList();
-  }
+  static List<MobileDestination> dockItems(bool Function(String) hasPermission) =>
+      all.where((d) => d.inPrimaryDock && _allowed(d, hasPermission)).toList();
 
-  static List<MobileDestination> launcherItems(AuthController auth) {
-    return all.where((d) => !d.primaryDock && _allowed(d, auth)).toList();
-  }
+  static List<MobileDestination> launcherItems(bool Function(String) hasPermission) =>
+      all.where((d) => !d.inPrimaryDock && _allowed(d, hasPermission)).toList();
 
   static MobileDestination findById(String id) {
-    return all.firstWhere((d) => d.id == id, orElse: () => all.first);
+    return all.firstWhere(
+      (d) => d.id == id,
+      orElse: () => all.first,
+    );
   }
 }
