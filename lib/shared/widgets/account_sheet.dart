@@ -5,6 +5,7 @@ import '../../core/providers/app_providers.dart';
 import '../../core/pwa/pwa_install_bridge.dart';
 import '../../core/pwa/pwa_install_sheet.dart';
 import '../../core/theme/arsif_tokens.dart';
+import 'bawabet_app_bar.dart';
 
 /// Clean bottom sheet opened when tapping the user's name in the minimal AppBar.
 /// Holds Light/Dark theme switch, Arabic/English switch, Instant Update check,
@@ -78,12 +79,7 @@ class _AccountSheetBodyState extends ConsumerState<_AccountSheetBody> {
             // User Profile Header
             Row(
               children: [
-                Image.asset(
-                  'assets/images/logo.png',
-                  width: 42,
-                  height: 42,
-                  fit: BoxFit.contain,
-                ),
+                UserAvatar(user: user, size: 46),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

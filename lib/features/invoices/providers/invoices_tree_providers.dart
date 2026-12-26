@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/providers/app_providers.dart';
@@ -432,4 +433,29 @@ final invoiceDetailProvider =
     }
     rethrow;
   }
+});
+
+// ---------------------------------------------------------------------------
+// 5. In-Memory PDF Bytes Cache (0ms repeat opens, auto-invalidated by SSE)
+// ---------------------------------------------------------------------------
+final _pdfBytesMemoryCache = <String, Uint8List>{};
+
+final invoicePdfBytesProvider =
+    FutureProvider.family<Uint8List, int>((ref, invoiceId) async {
+  final rev = ref.watch(topicRevisionProvider('invoices.changed'));
+  final cacheKey = '$invoiceId:$rev';
+
+  final hit = _pdfBytesMemoryCache[cacheKey];
+  if (hit != null) return hit;
+
+  final bytes = await ref
+      .read(apiClientProvider)
+      .getBytes('/invoices/$invoiceId/export-pdf');
+
+  // Keep memory footprint bounded (max 15 recent PDFs)
+  if (_pdfBytesMemoryCache.length >= 15) {
+    _pdfBytesMemoryCache.remove(_pdfBytesMemoryCache.keys.first);
+  }
+  _pdfBytesMemoryCache[cacheKey] = bytes;
+  return bytes;
 });

@@ -8,6 +8,7 @@ const CACHE_NAME = 'bawabet-mobile-' + BUILD_ID;
 const PRECACHE_URLS = [
   './',
   'index.html',
+  'pdf_viewer.html',
   'manifest.json',
   'favicon.png',
   'icons/Icon-192.png',

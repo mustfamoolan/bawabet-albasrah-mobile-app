@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <title>PDF Preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #E8F1FA;
+      overflow-x: auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body.dark {
+      background: #0D131A;
+      color: #F1F5F9;
+    }
+    #pages {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 10px 72px;
+      min-height: 100%;
+    }
+    .page-wrap {
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+      line-height: 0;
+    }
+    canvas {
+      display: block;
+    }
+    #status {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: #52525B;
+    }
+    body.dark #status { color: #94A3B8; }
+    #zoom-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(24, 24, 27, 0.88);
+      color: #ffffff;
+      padding: 6px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      z-index: 20;
+    }
+    #zoom-bar button {
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #zoom-label {
+      min-width: 48px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+    }
+  </style>
+</head>
+<body>
+  <div id="status">جاري تجهيز العرض...</div>
+  <div id="pages"></div>
+  <div id="zoom-bar">
+    <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+    <span id="zoom-label">100%</span>
+    <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+  </div>
+
+  <script type="module">
+    import * as pdfjsLib from '/pdfjs/pdf.min.mjs';
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs';
+
+    const pagesEl = document.getElementById('pages');
+    const statusEl = document.getElementById('status');
+    const zoomBar = document.getElementById('zoom-bar');
+    const zoomLabel = document.getElementById('zoom-label');
+
+    let currentDoc = null;
+    let zoomFactor = 1.0;
+    let renderToken = 0;
+
+    async function renderAllPages() {
+      if (!currentDoc) return;
+      const myToken = ++renderToken;
+      pagesEl.innerHTML = '';
+      zoomLabel.textContent = Math.round(zoomFactor * 100) + '%';
+
+      const containerWidth = Math.max(280, window.innerWidth - 20);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+      for (let num = 1; num <= currentDoc.numPages; num++) {
+        if (myToken !== renderToken) return;
+        const page = await currentDoc.getPage(num);
+        const baseViewport = page.getViewport({ scale: 1.0 });
+        const fitScale = (containerWidth / baseViewport.width) * zoomFactor;
+        const viewport = page.getViewport({ scale: fitScale });
+
+        const wrap = document.createElement('div');
+        wrap.className = 'page-wrap';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = Math.floor(viewport.width) + 'px';
+        canvas.style.height = Math.floor(viewport.height) + 'px';
+
+        wrap.appendChild(canvas);
+        pagesEl.appendChild(wrap);
+
+        const ctx = canvas.getContext('2d', { alpha: false });
+        await page.render({
+          canvasContext: ctx,
+          viewport,
+          transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
+        }).promise;
+      }
+
+      statusEl.style.display = 'none';
+      zoomBar.style.display = 'flex';
+    }
+
+    document.getElementById('zoom-in').addEventListener('click', () => {
+      zoomFactor = Math.min(2.5, Number((zoomFactor + 0.25).toFixed(2)));
+      renderAllPages();
+    });
+    document.getElementById('zoom-out').addEventListener('click', () => {
+      zoomFactor = Math.max(0.75, Number((zoomFactor - 0.25).toFixed(2)));
+      renderAllPages();
+    });
+
+    window.addEventListener('message', async (event) => {
+      const msg = event.data;
+      if (!msg || msg.type !== 'RENDER_PDF') return;
+      if (msg.dark) {
+        document.body.classList.add('dark');
+      } else {
+        document.body.classList.remove('dark');
+      }
+      try {
+        statusEl.style.display = 'flex';
+        statusEl.textContent = msg.isAr ? 'جاري عرض الفاتورة...' : 'Rendering PDF...';
+        const data = msg.bytes instanceof Uint8Array ? msg.bytes : new Uint8Array(msg.bytes);
+        const loadingTask = pdfjsLib.getDocument({
+          data,
+          cMapUrl: '/pdfjs/cmaps/',
+          cMapPacked: true,
+          standardFontDataUrl: '/pdfjs/standard_fonts/',
+          useSystemFonts: false,
+        });
+        currentDoc = await loadingTask.promise;
+        zoomFactor = 1.0;
+        await renderAllPages();
+      } catch (err) {
+        statusEl.style.display = 'flex';
+        statusEl.textContent = msg.isAr ? 'تعذر عرض ملف PDF' : 'Failed to render PDF';
+      }
+    });
+
+    // Notify parent Flutter widget that the viewer is ready to receive PDF bytes
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'PDF_VIEWER_READY' }, '*');
+    }
+  </script>
+</body>
+</html>

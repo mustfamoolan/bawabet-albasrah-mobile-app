@@ -2,6 +2,77 @@ import 'package:flutter/material.dart';
 import '../../core/auth/auth_models.dart';
 import '../../core/theme/arsif_tokens.dart';
 
+/// Reusable circular user avatar that loads the user's real photo from
+/// `user.avatarUrl` with automatic fallback to crisp initials.
+class UserAvatar extends StatelessWidget {
+  final AuthUser? user;
+  final double size;
+
+  const UserAvatar({
+    super.key,
+    required this.user,
+    this.size = 36,
+  });
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'B';
+    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+    return '${parts.first.characters.first}${parts.last.characters.first}'.toUpperCase();
+  }
+
+  String? _resolvedAvatarUrl(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    return trimmed.startsWith('/') ? trimmed : '/$trimmed';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.arsif;
+    final displayName = user?.displayName ?? '';
+    final url = _resolvedAvatarUrl(user?.avatarUrl ?? '');
+
+    Widget fallback() => Center(
+          child: Text(
+            _initials(displayName),
+            style: TextStyle(
+              fontSize: size * 0.36,
+              fontWeight: FontWeight.w700,
+              color: c.ink,
+            ),
+          ),
+        );
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: c.panel,
+        shape: BoxShape.circle,
+        border: Border.all(color: c.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: url != null
+          ? Image.network(
+              url,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => fallback(),
+              loadingBuilder: (context, child, progress) {
+                if (progress == null) return child;
+                return fallback();
+              },
+            )
+          : fallback(),
+    );
+  }
+}
+
 /// Ultra-clean minimal Top App Bar: ONLY user identity + notifications button.
 class BawabetAppBar extends StatelessWidget implements PreferredSizeWidget {
   final AuthUser? user;
@@ -22,13 +93,6 @@ class BawabetAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(62);
 
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts.first.isEmpty) return 'B';
-    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
-    return '${parts.first.characters.first}${parts.last.characters.first}'.toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.arsif;
@@ -45,7 +109,7 @@ class BawabetAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         child: Row(
           children: [
-            // User Name + Compact Avatar Pill (tapping opens Account/Theme/Lang sheet)
+            // User Photo + Name Pill (tapping opens Account/Theme/Lang sheet)
             Expanded(
               child: InkWell(
                 onTap: onAccountTap,
@@ -55,24 +119,7 @@ class BawabetAppBar extends StatelessWidget implements PreferredSizeWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: c.panel,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.border),
-                        ),
-                        child: Text(
-                          _initials(displayName),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: c.ink,
-                          ),
-                        ),
-                      ),
+                      UserAvatar(user: user, size: 38),
                       const SizedBox(width: 10),
                       Flexible(
                         child: Column(

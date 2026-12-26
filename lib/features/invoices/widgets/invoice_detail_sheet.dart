@@ -5,6 +5,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/arsif_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/web_file_opener.dart';
+import '../../../shared/widgets/in_app_pdf_viewer.dart';
 import '../models/invoices_tree_models.dart';
 import '../providers/invoices_tree_providers.dart';
 
@@ -38,6 +39,19 @@ class _InvoiceDetailSheetBodyState
   String? _actionMessage;
   bool _actionIsError = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Silently warm the PDF into memory cache (from backend Redis in ~5ms)
+    // so tapping "عرض PDF" opens the in-app viewer instantaneously!
+    Future.microtask(() {
+      if (!mounted) return;
+      if (ref.read(authProvider).hasPermission('invoices.export')) {
+        ref.read(invoicePdfBytesProvider(widget.initialInvoice.id));
+      }
+    });
+  }
+
   void _setFeedback(String msg, {bool isError = false}) {
     if (!mounted) return;
     setState(() {
@@ -52,14 +66,18 @@ class _InvoiceDetailSheetBodyState
       _actionMessage = null;
     });
     try {
-      final bytes = await ref
-          .read(apiClientProvider)
-          .getBytes('/invoices/${inv.id}/export-pdf');
-      WebFileOpener.openOrDownload(
-        bytes: bytes,
-        mimeType: 'application/pdf',
+      final bytes = await ref.read(invoicePdfBytesProvider(inv.id).future);
+      if (!mounted) return;
+      final settings = ref.read(appSettingsProvider);
+      await InAppPdfViewer.show(
+        context: context,
+        title: settings.isAr
+            ? 'فاتورة #${inv.invoiceNumber}'
+            : 'Invoice #${inv.invoiceNumber}',
         fileName: 'Invoice_${inv.invoiceNumber}.pdf',
-        openInTab: true,
+        bytes: bytes,
+        isAr: settings.isAr,
+        isDark: settings.isDark,
       );
     } catch (e) {
       _setFeedback(e.toString(), isError: true);
