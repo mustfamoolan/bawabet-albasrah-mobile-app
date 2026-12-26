@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../core/auth/auth_service.dart';
+import '../../core/i18n/app_strings.dart';
 import '../../core/pwa/pwa_install_sheet.dart';
-import '../../core/theme/arsif_theme.dart';
+import '../../core/settings/app_settings_controller.dart';
+import '../../core/theme/arsif_tokens.dart';
 
 class LoginScreen extends StatefulWidget {
   final AuthController auth;
+  final AppSettingsController settings;
 
-  const LoginScreen({super.key, required this.auth});
+  const LoginScreen({
+    super.key,
+    required this.auth,
+    required this.settings,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -67,9 +74,12 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
+    final c = context.arsif;
+    final s = AppStrings(widget.settings.isAr);
     final busy = widget.auth.isSubmitting;
+
     return Scaffold(
-      backgroundColor: ArsifColors.canvas,
+      backgroundColor: c.canvas,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -91,13 +101,13 @@ class _LoginScreenState extends State<LoginScreen>
                         fit: BoxFit.contain,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'بوابة البصرة',
+                      Text(
+                        s.appName,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 25,
                           fontWeight: FontWeight.w800,
-                          color: ArsifColors.ink,
+                          color: c.ink,
                           letterSpacing: -0.2,
                         ),
                       ),
@@ -108,22 +118,21 @@ class _LoginScreenState extends State<LoginScreen>
                         width: double.infinity,
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: ArsifColors.panel,
+                          color: c.panel,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: ArsifColors.border),
+                          border: Border.all(color: c.border),
                         ),
                         child: Form(
                           key: _formKey,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // Username Field
-                              const Text(
-                                'اسم المستخدم',
+                              Text(
+                                s.username,
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
-                                  color: ArsifColors.ink,
+                                  color: c.ink,
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -133,30 +142,29 @@ class _LoginScreenState extends State<LoginScreen>
                                 textDirection: TextDirection.ltr,
                                 textInputAction: TextInputAction.next,
                                 autofillHints: const [AutofillHints.username],
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   hintText: 'username',
                                   prefixIcon: Icon(
                                     Icons.person_outline_rounded,
                                     size: 20,
-                                    color: ArsifColors.inkMuted,
+                                    color: c.inkMuted,
                                   ),
                                 ),
                                 validator: (v) {
                                   if (v == null || v.trim().isEmpty) {
-                                    return 'يرجى إدخال اسم المستخدم';
+                                    return s.enterUsername;
                                   }
                                   return null;
                                 },
                               ),
                               const SizedBox(height: 14),
 
-                              // Password Field
-                              const Text(
-                                'كلمة المرور',
+                              Text(
+                                s.password,
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
-                                  color: ArsifColors.ink,
+                                  color: c.ink,
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -170,10 +178,10 @@ class _LoginScreenState extends State<LoginScreen>
                                 onFieldSubmitted: (_) => _submit(),
                                 decoration: InputDecoration(
                                   hintText: '••••••••',
-                                  prefixIcon: const Icon(
+                                  prefixIcon: Icon(
                                     Icons.lock_outline_rounded,
                                     size: 20,
-                                    color: ArsifColors.inkMuted,
+                                    color: c.inkMuted,
                                   ),
                                   suffixIcon: IconButton(
                                     onPressed: () => setState(
@@ -184,13 +192,13 @@ class _LoginScreenState extends State<LoginScreen>
                                           ? Icons.visibility_outlined
                                           : Icons.visibility_off_outlined,
                                       size: 20,
-                                      color: ArsifColors.inkMuted,
+                                      color: c.inkMuted,
                                     ),
                                   ),
                                 ),
                                 validator: (v) {
                                   if (v == null || v.isEmpty) {
-                                    return 'يرجى إدخال كلمة المرور';
+                                    return s.enterPassword;
                                   }
                                   return null;
                                 },
@@ -204,27 +212,27 @@ class _LoginScreenState extends State<LoginScreen>
                                     vertical: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: ArsifColors.dangerSoft,
+                                    color: c.dangerSoft,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: ArsifColors.danger.withValues(alpha: 0.35),
+                                      color: c.danger.withValues(alpha: 0.35),
                                     ),
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.error_outline_rounded,
                                         size: 18,
-                                        color: ArsifColors.danger,
+                                        color: c.danger,
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
                                           _errorMsg!,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w600,
-                                            color: ArsifColors.danger,
+                                            color: c.danger,
                                           ),
                                         ),
                                       ),
@@ -234,20 +242,18 @@ class _LoginScreenState extends State<LoginScreen>
                               ],
 
                               const SizedBox(height: 20),
-
-                              // Primary Sign-In Button
                               FilledButton(
                                 onPressed: busy ? null : _submit,
                                 child: busy
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         width: 20,
                                         height: 20,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2.2,
-                                          color: Colors.white,
+                                          color: c.accentFg,
                                         ),
                                       )
-                                    : const Text('تسجيل الدخول'),
+                                    : Text(s.signIn),
                               ),
                             ],
                           ),

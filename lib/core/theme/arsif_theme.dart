@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'arsif_tokens.dart';
 
-/// Official Bawabet Al-Basrah `arsif` flat architectural palette.
+export 'arsif_tokens.dart';
+
+/// Legacy static light colors alias kept for convenience where BuildContext isn't needed.
 class ArsifColors {
   static const canvas = Color(0xFFF2F7FC);
   static const panel = Color(0xFFE8F1FA);
@@ -14,62 +17,66 @@ class ArsifColors {
   static const dangerSoft = Color(0xFFFEF2F2);
 }
 
-ThemeData buildArsifTheme() {
+ThemeData buildArsifTheme({Brightness brightness = Brightness.light}) {
   const fontFamily = 'IBM Plex Sans Arabic';
+  final isDark = brightness == Brightness.dark;
+  final tokens = isDark ? ArsifTokens.dark : ArsifTokens.light;
+
   return ThemeData(
     useMaterial3: true,
+    brightness: brightness,
     fontFamily: fontFamily,
-    scaffoldBackgroundColor: ArsifColors.canvas,
-    colorScheme: const ColorScheme.light(
-      primary: ArsifColors.ink,
-      onPrimary: Colors.white,
-      surface: ArsifColors.canvas,
-      onSurface: ArsifColors.ink,
-      secondary: ArsifColors.panel,
-      onSecondary: ArsifColors.ink,
-      outline: ArsifColors.border,
-      error: ArsifColors.danger,
+    scaffoldBackgroundColor: tokens.canvas,
+    extensions: [tokens],
+    colorScheme: ColorScheme(
+      brightness: brightness,
+      primary: tokens.accent,
+      onPrimary: tokens.accentFg,
+      secondary: tokens.panel,
+      onSecondary: tokens.ink,
+      error: tokens.danger,
+      onError: Colors.white,
+      surface: tokens.canvas,
+      onSurface: tokens.ink,
+      outline: tokens.border,
     ),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: ArsifColors.panel,
-      foregroundColor: ArsifColors.ink,
+    appBarTheme: AppBarTheme(
+      backgroundColor: tokens.canvas,
+      foregroundColor: tokens.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      shape: Border(
-        bottom: BorderSide(color: ArsifColors.border, width: 1),
-      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: ArsifColors.canvas,
+      fillColor: tokens.canvas,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      hintStyle: const TextStyle(color: ArsifColors.inkMuted, fontSize: 13.5),
+      hintStyle: TextStyle(color: tokens.inkMuted, fontSize: 13.5),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: ArsifColors.border),
+        borderSide: BorderSide(color: tokens.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: ArsifColors.border),
+        borderSide: BorderSide(color: tokens.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: ArsifColors.ink, width: 1.4),
+        borderSide: BorderSide(color: tokens.accent, width: 1.4),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: ArsifColors.danger),
+        borderSide: BorderSide(color: tokens.danger),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: ArsifColors.danger, width: 1.4),
+        borderSide: BorderSide(color: tokens.danger, width: 1.4),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: ArsifColors.ink,
-        foregroundColor: Colors.white,
+        backgroundColor: tokens.accent,
+        foregroundColor: tokens.accentFg,
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
