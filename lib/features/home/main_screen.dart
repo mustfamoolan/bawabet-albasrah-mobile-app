@@ -7,6 +7,7 @@ import '../../core/theme/arsif_tokens.dart';
 import '../../shared/widgets/account_sheet.dart';
 import '../../shared/widgets/bawabet_app_bar.dart';
 import '../../shared/widgets/floating_dock_nav.dart';
+import '../invoices/screens/invoices_tree_screen.dart';
 
 /// Main application shell hosting the minimal Top App Bar, active page canvas,
 /// instant PWA update banner, and the Floating Pill Dock + Detached Launcher Grid.
@@ -110,11 +111,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           Positioned.fill(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
-              child: _EmptyModuleCanvas(
-                key: ValueKey(activeId),
-                destination: activeDest,
-                isAr: isAr,
-              ),
+              child: (activeId == 'invoices' || activeId == 'invoices_tree')
+                  ? const InvoicesTreeScreen(key: ValueKey('invoices_tree'))
+                  : _EmptyModuleCanvas(
+                      key: ValueKey(activeId),
+                      destination: activeDest,
+                      isAr: isAr,
+                    ),
             ),
           ),
 
