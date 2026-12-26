@@ -76,8 +76,8 @@ class MobileDestinations {
       id: 'treasury',
       labelAr: 'الخزينة',
       labelEn: 'Treasury',
-      icon: Icons.savings_outlined,
-      activeIcon: Icons.savings_rounded,
+      icon: Icons.account_balance_wallet_outlined,
+      activeIcon: Icons.account_balance_wallet_rounded,
       permission: 'treasury.view',
     ),
     MobileDestination(

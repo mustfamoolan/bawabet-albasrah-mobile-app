@@ -20,7 +20,7 @@ try {
   New-Item -ItemType Directory -Force $targetDir | Out-Null
   Copy-Item -Recurse -Force (Join-Path $mobileRoot "build\web\*") $targetDir
 
-  # 1. Stamp version.json with unique build_id for instant PWA auto-update detection
+  # 1. Stamp version.json with unique build_id
   $versionPath = Join-Path $targetDir "version.json"
   $versionObj = [ordered]@{
     app_name     = "bawabet_mobile"
@@ -32,7 +32,15 @@ try {
   }
   $versionObj | ConvertTo-Json | Set-Content -Path $versionPath -Encoding UTF8
 
-  # 2. Stamp __BAWABET_BUILD_ID__ inside index.html & cache-bust flutter_bootstrap.js
+  # 2. Stamp __BAWABET_BUILD_ID__ inside sw.js (our custom Cache-First Service Worker)
+  $swPath = Join-Path $targetDir "sw.js"
+  if (Test-Path $swPath) {
+    $sw = Get-Content -Path $swPath -Raw -Encoding UTF8
+    $sw = $sw.Replace("__BAWABET_BUILD_ID__", $buildId)
+    Set-Content -Path $swPath -Value $sw -Encoding UTF8
+  }
+
+  # 3. Stamp __BAWABET_BUILD_ID__ inside index.html & cache-bust flutter_bootstrap.js
   $indexPath = Join-Path $targetDir "index.html"
   if (Test-Path $indexPath) {
     $html = Get-Content -Path $indexPath -Raw -Encoding UTF8
@@ -41,7 +49,7 @@ try {
     Set-Content -Path $indexPath -Value $html -Encoding UTF8
   }
 
-  # 3. Cache-bust main.dart.js inside flutter_bootstrap.js so iOS/Android PWAs never load stale JS
+  # 4. Cache-bust main.dart.js inside flutter_bootstrap.js
   $bootstrapPath = Join-Path $targetDir "flutter_bootstrap.js"
   if (Test-Path $bootstrapPath) {
     $bs = Get-Content -Path $bootstrapPath -Raw -Encoding UTF8

@@ -142,6 +142,7 @@ class AuthState {
 class AuthNotifier extends Notifier<AuthState> {
   static const _kAccessTokenKey = 'bawabet_mobile_access_token';
   static const _kRefreshTokenKey = 'bawabet_mobile_refresh_token';
+  static const _kCachedProfileKey = 'bawabet_mobile_cached_profile_v1';
 
   static const String apiBase = String.fromEnvironment(
     'API_BASE',
@@ -157,7 +158,6 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> bootstrapSession() async {
-    state = state.copyWith(isInitializing: true);
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedAccess = prefs.getString(_kAccessTokenKey);
@@ -168,23 +168,49 @@ class AuthNotifier extends Notifier<AuthState> {
         return;
       }
 
+      // 0ms Instant SWR Hydration: render MainScreen immediately from cached profile
+      // while revalidating the JWT & RBAC capabilities silently in the background.
+      final cachedRaw = prefs.getString(_kCachedProfileKey);
+      bool hydratedFromCache = false;
+      if (cachedRaw != null && cachedRaw.isNotEmpty) {
+        try {
+          final parsed = jsonDecode(cachedRaw) as Map<String, dynamic>;
+          if (parsed['user'] is Map<String, dynamic>) {
+            state = AuthState(
+              isInitializing: false,
+              accessToken: savedAccess,
+              refreshToken: savedRefresh,
+              user: AuthUser.fromJson(parsed['user'] as Map<String, dynamic>),
+              capabilities: AuthCapabilities.fromJson(
+                parsed['capabilities'] as Map<String, dynamic>?,
+              ),
+            );
+            hydratedFromCache = true;
+          }
+        } catch (_) {}
+      }
+
+      // Background (or foreground if cold first boot) token & RBAC verification
       final meOk = await _fetchMe(savedAccess, savedRefresh);
       if (!meOk && savedRefresh != null && savedRefresh.isNotEmpty) {
         final refreshed = await _refreshTokens(savedRefresh);
         if (!refreshed) {
           await _clearLocalTokens();
-          state = state.copyWith(isInitializing: false, clearSession: true);
+          state = const AuthState(isInitializing: false);
           return;
         }
       } else if (!meOk) {
         await _clearLocalTokens();
-        state = state.copyWith(isInitializing: false, clearSession: true);
+        state = const AuthState(isInitializing: false);
         return;
       }
-      state = state.copyWith(isInitializing: false);
+
+      if (!hydratedFromCache) {
+        state = state.copyWith(isInitializing: false);
+      }
     } catch (_) {
       await _clearLocalTokens();
-      state = state.copyWith(isInitializing: false, clearSession: true);
+      state = const AuthState(isInitializing: false);
     }
   }
 
@@ -212,6 +238,7 @@ class AuthNotifier extends Notifier<AuthState> {
           jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       if (body['user'] is! Map<String, dynamic>) return false;
 
+      await _saveProfileCache(body);
       state = state.copyWith(
         accessToken: token,
         refreshToken: refreshToken,
@@ -246,6 +273,7 @@ class AuthNotifier extends Notifier<AuthState> {
       }
 
       await _saveTokens(newAccess, newRefresh);
+      await _saveProfileCache(body);
       state = state.copyWith(
         accessToken: newAccess,
         refreshToken: newRefresh,
@@ -292,6 +320,7 @@ class AuthNotifier extends Notifier<AuthState> {
       }
 
       await _saveTokens(access, refresh);
+      await _saveProfileCache(body);
       state = state.copyWith(
         isSubmitting: false,
         accessToken: access,
@@ -335,10 +364,24 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  Future<void> _saveProfileCache(Map<String, dynamic> body) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _kCachedProfileKey,
+        jsonEncode({
+          'user': body['user'],
+          'capabilities': body['capabilities'],
+        }),
+      );
+    } catch (_) {}
+  }
+
   Future<void> _clearLocalTokens() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kAccessTokenKey);
     await prefs.remove(_kRefreshTokenKey);
+    await prefs.remove(_kCachedProfileKey);
   }
 }
 

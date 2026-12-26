@@ -21,9 +21,6 @@
 
   <title>بوابة البصرة</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
     html, body {
@@ -45,7 +42,7 @@
       gap: 14px;
       background-color: #F2F7FC;
       z-index: 9999;
-      transition: opacity 0.25s ease-out;
+      transition: opacity 0.22s ease-out;
     }
     #arsif-splash img {
       width: 92px;
@@ -71,9 +68,16 @@
       var reloadingForUpdate = false;
       var latestBuildId = CURRENT_BUILD_ID;
 
-      // Immediately purge any legacy Flutter offline-first Service Worker caches
-      // so installed iOS/Android PWAs NEVER stay stuck on an old build.
-      function purgeLegacyServiceWorkersAndCaches() {
+      // Register our custom versioned Cache-First Service Worker (0ms phone boot)
+      if ('serviceWorker' in navigator && CURRENT_BUILD_ID.indexOf('__BAWABET') !== 0) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker
+            .register('sw.js?v=' + encodeURIComponent(CURRENT_BUILD_ID), { scope: './' })
+            .catch(function () {});
+        });
+      }
+
+      function purgeAllCachesAndSw() {
         var tasks = [];
         if ('serviceWorker' in navigator) {
           tasks.push(
@@ -92,13 +96,10 @@
         return Promise.all(tasks);
       }
 
-      // Run one-time cleanup on boot (non-blocking)
-      purgeLegacyServiceWorkersAndCaches();
-
       function applyHardReload(nextBuildId) {
         if (reloadingForUpdate) return Promise.resolve();
         reloadingForUpdate = true;
-        return purgeLegacyServiceWorkersAndCaches().then(function () {
+        return purgeAllCachesAndSw().then(function () {
           try {
             var u = new URL(window.location.href);
             u.searchParams.set('_v', nextBuildId || String(Date.now()));
@@ -110,7 +111,6 @@
       }
 
       function checkForUpdate(autoReload) {
-        // Skip in local debug when build_id placeholder wasn't stamped
         if (!CURRENT_BUILD_ID || CURRENT_BUILD_ID.indexOf('__BAWABET') === 0) {
           return Promise.resolve(false);
         }
@@ -137,7 +137,8 @@
           .catch(function () { return false; });
       }
 
-      // Auto-check whenever user resumes installed PWA from home screen, regains network, or every 45s
+      // Non-blocking background update check (never slows down 0ms cached boot)
+      setTimeout(function () { checkForUpdate(true); }, 2500);
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
           checkForUpdate(true);
@@ -146,16 +147,13 @@
       window.addEventListener('online', function () {
         checkForUpdate(true);
       });
-      window.addEventListener('focus', function () {
-        checkForUpdate(true);
-      });
       setInterval(function () {
         if (document.visibilityState === 'visible') {
           checkForUpdate(true);
         }
-      }, 45000);
+      }, 60000);
 
-      // Clean up temporary _v cache-buster query param from URL bar after reload
+      // Clean up temporary _v query param after an update reload
       try {
         var cleanUrl = new URL(window.location.href);
         if (cleanUrl.searchParams.has('_v')) {
@@ -173,12 +171,8 @@
       });
 
       window.__bawabetPwa = {
-        getBuildId: function () {
-          return CURRENT_BUILD_ID;
-        },
-        getLatestBuildId: function () {
-          return latestBuildId;
-        },
+        getBuildId: function () { return CURRENT_BUILD_ID; },
+        getLatestBuildId: function () { return latestBuildId; },
         isStandalone: function () {
           return (
             window.matchMedia('(display-mode: standalone)').matches ||
@@ -189,9 +183,7 @@
           var ua = window.navigator.userAgent || '';
           return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         },
-        canPrompt: function () {
-          return deferredPrompt !== null;
-        },
+        canPrompt: function () { return deferredPrompt !== null; },
         triggerInstall: function () {
           if (!deferredPrompt) return Promise.resolve('unavailable');
           var p = deferredPrompt;
@@ -200,16 +192,10 @@
             return p.userChoice.then(function (choice) {
               return choice && choice.outcome ? choice.outcome : 'dismissed';
             });
-          }).catch(function () {
-            return 'error';
-          });
+          }).catch(function () { return 'error'; });
         },
-        checkForUpdate: function () {
-          return checkForUpdate(false);
-        },
-        applyUpdate: function () {
-          return applyHardReload(latestBuildId);
-        }
+        checkForUpdate: function () { return checkForUpdate(false); },
+        applyUpdate: function () { return applyHardReload(latestBuildId); }
       };
     })();
   </script>
@@ -219,7 +205,7 @@
       var el = document.getElementById('arsif-splash');
       if (el) {
         el.style.opacity = '0';
-        setTimeout(function () { el.remove(); }, 280);
+        setTimeout(function () { el.remove(); }, 240);
       }
     });
   </script>
