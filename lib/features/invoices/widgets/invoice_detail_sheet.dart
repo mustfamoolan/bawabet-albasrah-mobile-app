@@ -381,7 +381,7 @@ class _InvoiceDetailSheetBodyState
 
                     // Line Items Section
                     Text(
-                      isAr ? 'بنود الفاتورة (${items.length})' : 'Items (${items.length})',
+                      isAr ? 'فقرات الفاتورة (${items.length})' : 'Clauses (${items.length})',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
@@ -413,7 +413,7 @@ class _InvoiceDetailSheetBodyState
                           border: Border.all(color: c.border),
                         ),
                         child: Text(
-                          isAr ? 'لا توجد بنود مسجلة' : 'No line items',
+                          isAr ? 'لا توجد فقرات مسجلة' : 'No clauses',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 12.5, color: c.inkMuted),
                         ),
