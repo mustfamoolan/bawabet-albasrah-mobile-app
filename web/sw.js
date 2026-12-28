@@ -11,7 +11,10 @@ const PRECACHE_URLS = [
   'pdf_viewer.html',
   'manifest.json',
   'favicon.png',
+  'icons/splash-logo.svg',
+  'icons/apple-touch-icon.png',
   'icons/Icon-192.png',
+  'icons/Icon-512.png',
   'flutter_bootstrap.js?v=' + BUILD_ID,
   'main.dart.js?v=' + BUILD_ID,
 ];
