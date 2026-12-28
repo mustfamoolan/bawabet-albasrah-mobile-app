@@ -1,12 +1,21 @@
 /// Shared formatting helpers for Bawabet Al-Basrah Mobile.
+bool _globalHideDecimals = false;
+
+bool getGlobalHideDecimals() => _globalHideDecimals;
+
+void setGlobalHideDecimals(bool hide) {
+  _globalHideDecimals = hide;
+}
+
 String formatUsd(num? amount) {
-  final val = (amount ?? 0).toDouble();
+  final raw = (amount ?? 0).toDouble();
+  final val = _globalHideDecimals ? raw.roundToDouble() : raw;
   final negative = val < 0;
   final absVal = val.abs();
-  final fixed = absVal.toStringAsFixed(2);
+  final fixed = _globalHideDecimals ? absVal.toStringAsFixed(0) : absVal.toStringAsFixed(2);
   final parts = fixed.split('.');
   final intPart = parts[0];
-  final decPart = parts[1];
+  final decPart = parts.length > 1 ? parts[1] : '';
 
   final buf = StringBuffer();
   for (int i = 0; i < intPart.length; i++) {
@@ -16,7 +25,8 @@ String formatUsd(num? amount) {
     }
     buf.write(intPart[i]);
   }
-  return '${negative ? '-' : ''}\$${buf.toString()}.$decPart';
+  final suffix = decPart.isNotEmpty ? '.$decPart' : '';
+  return '${negative ? '-' : ''}\$${buf.toString()}$suffix';
 }
 
 String formatShortDate(String? raw) {

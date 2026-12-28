@@ -22,8 +22,9 @@ class BawabetMobileApp extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider);
     final auth = ref.watch(authProvider);
 
-    // Keep SSE realtime & PWA auto-update watchers alive at app root
+    // Keep SSE realtime, display settings & PWA auto-update watchers alive at app root
     ref.watch(realtimeProvider);
+    ref.watch(displaySettingsProvider);
     ref.watch(pwaUpdateProvider);
 
     return MaterialApp(

@@ -8,6 +8,7 @@ import '../auth/auth_models.dart';
 import '../cache/local_cache_store.dart';
 import '../pwa/pwa_install_bridge.dart';
 import '../realtime/sse_transport.dart';
+import '../utils/formatters.dart';
 
 // ---------------------------------------------------------------------------
 // 1. Local SWR Cache Store
@@ -531,6 +532,38 @@ final topicRevisionProvider = Provider.family<int, String>((ref, topic) {
   return ref.watch(
     realtimeProvider.select((s) => s.topicRevisions[topic] ?? 0),
   );
+});
+
+/// Syncs global display settings (`hide_decimals`) from backend & SSE `settings.changed`.
+final displaySettingsProvider = FutureProvider<bool>((ref) async {
+  final token = ref.watch(authProvider.select((s) => s.accessToken));
+  ref.watch(topicRevisionProvider('settings.changed'));
+
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final cached = prefs.getBool('bawabet_hide_decimals');
+    if (cached != null) {
+      setGlobalHideDecimals(cached);
+    }
+    if (token == null || token.isEmpty) {
+      return cached ?? false;
+    }
+    final base = AuthNotifier.apiBase.replaceAll(RegExp(r'/+$'), '');
+    final res = await http.get(
+      Uri.parse('$base/display-settings'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (res.statusCode == 200) {
+      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+      final hide = decoded['hide_decimals'] == true;
+      setGlobalHideDecimals(hide);
+      await prefs.setBool('bawabet_hide_decimals', hide);
+      return hide;
+    }
+    return cached ?? false;
+  } catch (_) {
+    return getGlobalHideDecimals();
+  }
 });
 
 // ---------------------------------------------------------------------------
