@@ -182,6 +182,15 @@ class StorageNotifier extends Notifier<StorageState> {
         isLoadingMore: false,
         clearError: true,
       );
+
+      // Background-prefetch top subfolders so tapping them opens in 0ms
+      if (reset &&
+          !silent &&
+          state.viewMode == StorageViewMode.all &&
+          state.category == 'all' &&
+          state.search.trim().isEmpty) {
+        _prefetchSubfolders(parsed.items, reqId);
+      }
     } catch (e) {
       if (reqId != _reqSeq) return;
       state = state.copyWith(
@@ -194,6 +203,36 @@ class StorageNotifier extends Notifier<StorageState> {
 
   Future<void> refresh({bool silent = false}) =>
       _load(reset: true, silent: silent);
+
+  Future<void> _prefetchSubfolders(
+    List<StorageNodeModel> items,
+    int ownerReqId,
+  ) async {
+    final api = ref.read(apiClientProvider);
+    final cache = ref.read(cacheStoreProvider);
+    final folders = items.where((it) => it.isFolder).take(5);
+    for (final f in folders) {
+      if (ownerReqId != _reqSeq) return;
+      final subKey = 'storage:browse:${f.id}:all:all:';
+      final existing = await cache.get<Map<String, dynamic>>(subKey);
+      if (existing != null) continue;
+      try {
+        final json = await api.getJson(
+          '/storage/browse',
+          query: {
+            'page': '1',
+            'page_size': '$_pageSize',
+            'sort_by': 'name',
+            'sort_dir': 'asc',
+            'parent_id': '${f.id}',
+          },
+        );
+        await cache.set(subKey, json);
+      } catch (_) {
+        // Ignore background prefetch errors
+      }
+    }
+  }
 
   Future<void> loadMore() => _load(reset: false);
 
