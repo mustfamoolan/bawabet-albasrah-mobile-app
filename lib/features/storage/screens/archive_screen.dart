@@ -307,6 +307,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                       child: FilledButton.icon(
                         onPressed: () => _promptCreateFolder(isAr),
                         style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 40),
                           backgroundColor: c.accent,
                           foregroundColor: c.accentFg,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
