@@ -95,9 +95,9 @@ class FloatingDockOverlay extends StatelessWidget {
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 4,
-                              mainAxisSpacing: 14,
-                              crossAxisSpacing: 10,
-                              childAspectRatio: 0.80,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 8,
+                              childAspectRatio: 0.74,
                             ),
                             itemBuilder: (ctx, idx) {
                               final item = launcherItems[idx];
@@ -153,6 +153,7 @@ class FloatingDockOverlay extends StatelessWidget {
                         children: dockItems.map((item) {
                           final selected = item.id == activeId && !menuOpen;
                           return Expanded(
+                            flex: selected ? 2 : 1,
                             child: _DockTabButton(
                               item: item,
                               selected: selected,
@@ -243,26 +244,29 @@ class _DockTabButton extends StatelessWidget {
           color: selected ? c.accent : Colors.transparent,
           borderRadius: BorderRadius.circular(99),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               selected ? item.activeIcon : item.icon,
-              size: 20,
+              size: 19,
               color: selected ? c.accentFg : c.inkMuted,
             ),
             if (selected) ...[
               const SizedBox(width: 5),
               Flexible(
-                child: Text(
-                  item.label(isAr),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: c.accentFg,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.label(isAr),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: c.accentFg,
+                    ),
                   ),
                 ),
               ),
@@ -314,14 +318,15 @@ class _LauncherGridTile extends StatelessWidget {
               color: selected ? c.accentFg : c.ink,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 5),
           Text(
             item.label(isAr),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 11,
+              height: 1.15,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               color: selected ? c.ink : c.inkMuted,
             ),

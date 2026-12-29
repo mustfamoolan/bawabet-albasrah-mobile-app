@@ -25,14 +25,12 @@ class AppSettingsState {
   final ThemeMode themeMode;
   final String lang;
 
-  const AppSettingsState({
-    this.themeMode = ThemeMode.light,
-    this.lang = 'ar',
-  });
+  const AppSettingsState({this.themeMode = ThemeMode.light, this.lang = 'ar'});
 
   bool get isDark => themeMode == ThemeMode.dark;
   bool get isAr => lang == 'ar';
-  TextDirection get textDirection => isAr ? TextDirection.rtl : TextDirection.ltr;
+  TextDirection get textDirection =>
+      isAr ? TextDirection.rtl : TextDirection.ltr;
 
   AppSettingsState copyWith({ThemeMode? themeMode, String? lang}) {
     return AppSettingsState(
@@ -84,8 +82,8 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
 
 final appSettingsProvider =
     NotifierProvider<AppSettingsNotifier, AppSettingsState>(
-  AppSettingsNotifier.new,
-);
+      AppSettingsNotifier.new,
+    );
 
 // ---------------------------------------------------------------------------
 // 3. Auth & Granular RBAC State
@@ -150,7 +148,9 @@ class AuthNotifier extends Notifier<AuthState> {
 
   static String get apiBase {
     if (_envApiBase.isNotEmpty) return _envApiBase;
-    return kIsWeb ? '/api/v1' : 'https://bawabet-servert.taild0117.ts.net/api/v1';
+    return kIsWeb
+        ? '/api/v1'
+        : 'https://bawabet-servert.taild0117.ts.net/api/v1';
   }
 
   Uri _uri(String path) => Uri.parse('$apiBase$path');
@@ -232,10 +232,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<bool> _fetchMe(String token, String? refreshToken) async {
     try {
       final res = await http
-          .get(
-            _uri('/auth/me'),
-            headers: {'Authorization': 'Bearer $token'},
-          )
+          .get(_uri('/auth/me'), headers: {'Authorization': 'Bearer $token'})
           .timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return false;
       final body =
@@ -457,7 +454,8 @@ class RealtimeNotifier extends Notifier<RealtimeState> {
     if (_disposed) return;
     _reconnectTimer?.cancel();
     final base = AuthNotifier.apiBase.replaceAll(RegExp(r'/+$'), '');
-    final url = '$base/realtime/stream?token=${Uri.encodeQueryComponent(token)}';
+    final url =
+        '$base/realtime/stream?token=${Uri.encodeQueryComponent(token)}';
 
     _transport.connect(
       url: url,
@@ -606,10 +604,7 @@ class PwaUpdateNotifier extends Notifier<PwaUpdateState> {
   @override
   PwaUpdateState build() {
     _unsubscribe = PwaInstallBridge.listenForUpdates((latestId) {
-      state = state.copyWith(
-        updateAvailable: true,
-        latestBuildId: latestId,
-      );
+      state = state.copyWith(updateAvailable: true, latestBuildId: latestId);
     });
     ref.onDispose(() {
       _unsubscribe?.call();
@@ -632,8 +627,7 @@ class PwaUpdateNotifier extends Notifier<PwaUpdateState> {
   }
 }
 
-final pwaUpdateProvider =
-    NotifierProvider<PwaUpdateNotifier, PwaUpdateState>(
+final pwaUpdateProvider = NotifierProvider<PwaUpdateNotifier, PwaUpdateState>(
   PwaUpdateNotifier.new,
 );
 
@@ -649,5 +643,5 @@ class ActiveDestinationNotifier extends Notifier<String> {
 
 final activeDestinationProvider =
     NotifierProvider<ActiveDestinationNotifier, String>(
-  ActiveDestinationNotifier.new,
-);
+      ActiveDestinationNotifier.new,
+    );
