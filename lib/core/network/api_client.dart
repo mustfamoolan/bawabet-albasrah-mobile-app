@@ -68,6 +68,31 @@ class ApiClient {
     return _decodeJsonResponse(res);
   }
 
+  Future<Map<String, dynamic>> patchJson(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    final res = await _sendWithRetry(
+      () => http
+          .patch(
+            _buildUri(path),
+            headers: _headers(jsonBody: true),
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(const Duration(seconds: 20)),
+    );
+    return _decodeJsonResponse(res);
+  }
+
+  Future<Map<String, dynamic>> deleteJson(String path) async {
+    final res = await _sendWithRetry(
+      () => http
+          .delete(_buildUri(path), headers: _headers())
+          .timeout(const Duration(seconds: 20)),
+    );
+    return _decodeJsonResponse(res);
+  }
+
   Future<Uint8List> getBytes(String path) async {
     final res = await _sendWithRetry(
       () => http
