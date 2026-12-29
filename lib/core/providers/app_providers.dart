@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -145,10 +146,12 @@ class AuthNotifier extends Notifier<AuthState> {
   static const _kRefreshTokenKey = 'bawabet_mobile_refresh_token';
   static const _kCachedProfileKey = 'bawabet_mobile_cached_profile_v1';
 
-  static const String apiBase = String.fromEnvironment(
-    'API_BASE',
-    defaultValue: '/api/v1',
-  );
+  static const String _envApiBase = String.fromEnvironment('API_BASE');
+
+  static String get apiBase {
+    if (_envApiBase.isNotEmpty) return _envApiBase;
+    return kIsWeb ? '/api/v1' : 'https://bawabet-servert.taild0117.ts.net/api/v1';
+  }
 
   Uri _uri(String path) => Uri.parse('$apiBase$path');
 
