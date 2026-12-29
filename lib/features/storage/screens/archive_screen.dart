@@ -432,34 +432,37 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                             ),
                           ),
                         ),
-                        for (int i = 0; i < st.breadcrumbs.length; i++) ...[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Icon(
-                              isAr
-                                  ? Icons.chevron_left_rounded
-                                  : Icons.chevron_right_rounded,
-                              size: 16,
-                              color: c.inkMuted,
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () =>
-                                notifier.openFolder(st.breadcrumbs[i].id),
-                            child: Text(
-                              st.breadcrumbs[i].name,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: i == st.breadcrumbs.length - 1
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: i == st.breadcrumbs.length - 1
-                                    ? c.ink
-                                    : c.inkMuted,
+                        for (int i = 0; i < st.breadcrumbs.length; i++)
+                          if (!(i == 0 &&
+                              st.breadcrumbs[i].name.trim().toLowerCase() ==
+                                  'root')) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: Icon(
+                                isAr
+                                    ? Icons.chevron_left_rounded
+                                    : Icons.chevron_right_rounded,
+                                size: 16,
+                                color: c.inkMuted,
                               ),
                             ),
-                          ),
-                        ],
+                            InkWell(
+                              onTap: () =>
+                                  notifier.openFolder(st.breadcrumbs[i].id),
+                              child: Text(
+                                st.breadcrumbs[i].name,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: i == st.breadcrumbs.length - 1
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: i == st.breadcrumbs.length - 1
+                                      ? c.ink
+                                      : c.inkMuted,
+                                ),
+                              ),
+                            ),
+                          ],
                       ],
                     ),
                   ),

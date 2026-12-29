@@ -47,7 +47,7 @@ class ApiClient {
     final res = await _sendWithRetry(
       () => http
           .get(_buildUri(path, query), headers: _headers())
-          .timeout(const Duration(seconds: 15)),
+          .timeout(const Duration(seconds: 30)),
     );
     return _decodeJsonResponse(res);
   }

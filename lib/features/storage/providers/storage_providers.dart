@@ -203,6 +203,8 @@ class StorageNotifier extends Notifier<StorageState> {
       clearParent: folderId == null,
       viewMode: StorageViewMode.all,
       items: const [],
+      total: 0,
+      totalBytes: 0,
     );
     _load(reset: true);
   }
