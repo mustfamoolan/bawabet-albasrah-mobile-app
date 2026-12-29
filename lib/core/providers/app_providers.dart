@@ -139,10 +139,14 @@ class AuthState {
   }
 }
 
+enum _AuthCheckResult { ok, unauthorized, transientError }
+
 class AuthNotifier extends Notifier<AuthState> {
   static const _kAccessTokenKey = 'bawabet_mobile_access_token';
   static const _kRefreshTokenKey = 'bawabet_mobile_refresh_token';
   static const _kCachedProfileKey = 'bawabet_mobile_cached_profile_v1';
+
+  Future<bool>? _refreshInFlight;
 
   static const String _envApiBase = String.fromEnvironment('API_BASE');
 
@@ -195,16 +199,26 @@ class AuthNotifier extends Notifier<AuthState> {
       }
 
       // Background (or foreground if cold first boot) token & RBAC verification
-      final meOk = await _fetchMe(savedAccess, savedRefresh);
-      if (!meOk && savedRefresh != null && savedRefresh.isNotEmpty) {
-        final refreshed = await _refreshTokens(savedRefresh);
-        if (!refreshed) {
+      final meRes = await _fetchMe(savedAccess, savedRefresh);
+      if (meRes == _AuthCheckResult.unauthorized) {
+        if (savedRefresh != null && savedRefresh.isNotEmpty) {
+          final refreshRes = await _refreshTokens(savedRefresh);
+          if (refreshRes == _AuthCheckResult.unauthorized) {
+            await _clearLocalTokens();
+            state = const AuthState(isInitializing: false);
+            return;
+          }
+          if (refreshRes == _AuthCheckResult.transientError && !hydratedFromCache) {
+            state = const AuthState(isInitializing: false);
+            return;
+          }
+        } else {
           await _clearLocalTokens();
           state = const AuthState(isInitializing: false);
           return;
         }
-      } else if (!meOk) {
-        await _clearLocalTokens();
+      } else if (meRes == _AuthCheckResult.transientError && !hydratedFromCache) {
+        // Network/timeout on cold boot without cache: don't wipe tokens, just finish boot
         state = const AuthState(isInitializing: false);
         return;
       }
@@ -213,8 +227,8 @@ class AuthNotifier extends Notifier<AuthState> {
         state = state.copyWith(isInitializing: false);
       }
     } catch (_) {
-      await _clearLocalTokens();
-      state = const AuthState(isInitializing: false);
+      // Never wipe valid tokens on unexpected local/network exceptions
+      state = state.copyWith(isInitializing: false);
     }
   }
 
@@ -223,21 +237,56 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> refreshSession() async {
     final token = state.accessToken;
     if (token == null || token.isEmpty) return;
-    final ok = await _fetchMe(token, state.refreshToken);
-    if (!ok && (state.refreshToken?.isNotEmpty ?? false)) {
-      await _refreshTokens(state.refreshToken!);
+    final res = await _fetchMe(token, state.refreshToken);
+    if (res == _AuthCheckResult.unauthorized) {
+      await refreshAfterUnauthorized();
     }
   }
 
-  Future<bool> _fetchMe(String token, String? refreshToken) async {
+  /// Single-flight token refresh called by ApiClient when a request returns 401.
+  /// Prevents concurrent refresh-token rotation races and avoids logging out on
+  /// transient network/timeout errors.
+  Future<bool> refreshAfterUnauthorized() {
+    final inflight = _refreshInFlight;
+    if (inflight != null) return inflight;
+
+    final future = _doRefreshAfterUnauthorized().whenComplete(() {
+      _refreshInFlight = null;
+    });
+    _refreshInFlight = future;
+    return future;
+  }
+
+  Future<bool> _doRefreshAfterUnauthorized() async {
+    final refreshToken = state.refreshToken;
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await _clearLocalTokens();
+      state = const AuthState(isInitializing: false);
+      return false;
+    }
+    final res = await _refreshTokens(refreshToken);
+    if (res == _AuthCheckResult.ok) return true;
+    if (res == _AuthCheckResult.unauthorized) {
+      await _clearLocalTokens();
+      state = const AuthState(isInitializing: false);
+    }
+    return false;
+  }
+
+  Future<_AuthCheckResult> _fetchMe(String token, String? refreshToken) async {
     try {
       final res = await http
           .get(_uri('/auth/me'), headers: {'Authorization': 'Bearer $token'})
-          .timeout(const Duration(seconds: 8));
-      if (res.statusCode != 200) return false;
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        return _AuthCheckResult.unauthorized;
+      }
+      if (res.statusCode != 200) return _AuthCheckResult.transientError;
       final body =
           jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-      if (body['user'] is! Map<String, dynamic>) return false;
+      if (body['user'] is! Map<String, dynamic>) {
+        return _AuthCheckResult.transientError;
+      }
 
       await _saveProfileCache(body);
       state = state.copyWith(
@@ -248,13 +297,13 @@ class AuthNotifier extends Notifier<AuthState> {
           body['capabilities'] as Map<String, dynamic>?,
         ),
       );
-      return true;
+      return _AuthCheckResult.ok;
     } catch (_) {
-      return false;
+      return _AuthCheckResult.transientError;
     }
   }
 
-  Future<bool> _refreshTokens(String refreshToken) async {
+  Future<_AuthCheckResult> _refreshTokens(String refreshToken) async {
     try {
       final res = await http
           .post(
@@ -262,15 +311,18 @@ class AuthNotifier extends Notifier<AuthState> {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'refresh_token': refreshToken}),
           )
-          .timeout(const Duration(seconds: 8));
-      if (res.statusCode != 200) return false;
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        return _AuthCheckResult.unauthorized;
+      }
+      if (res.statusCode != 200) return _AuthCheckResult.transientError;
       final body =
           jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       final tokens = body['tokens'] as Map<String, dynamic>?;
       final newAccess = (tokens?['access_token'] ?? '').toString();
       final newRefresh = (tokens?['refresh_token'] ?? '').toString();
       if (newAccess.isEmpty || body['user'] is! Map<String, dynamic>) {
-        return false;
+        return _AuthCheckResult.transientError;
       }
 
       await _saveTokens(newAccess, newRefresh);
@@ -283,9 +335,9 @@ class AuthNotifier extends Notifier<AuthState> {
           body['capabilities'] as Map<String, dynamic>?,
         ),
       );
-      return true;
+      return _AuthCheckResult.ok;
     } catch (_) {
-      return false;
+      return _AuthCheckResult.transientError;
     }
   }
 
@@ -301,7 +353,7 @@ class AuthNotifier extends Notifier<AuthState> {
               'password': password,
             }),
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 20));
 
       Map<String, dynamic> body = {};
       try {

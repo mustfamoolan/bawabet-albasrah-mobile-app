@@ -110,8 +110,11 @@ class ApiClient {
   ) async {
     var res = await requestFn();
     if (res.statusCode == 401) {
-      await _ref.read(authProvider.notifier).refreshSession();
-      res = await requestFn();
+      final refreshed =
+          await _ref.read(authProvider.notifier).refreshAfterUnauthorized();
+      if (refreshed) {
+        res = await requestFn();
+      }
     }
     return res;
   }
