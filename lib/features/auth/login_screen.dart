@@ -78,7 +78,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             child: FadeTransition(
               opacity: _fadeAnim,
               child: SlideTransition(
@@ -91,8 +91,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       // Unboxed Bawabet Al-Basrah Logo
                       Image.asset(
                         'assets/images/logo.png',
-                        width: 118,
-                        height: 118,
+                        width: 112,
+                        height: 112,
                         fit: BoxFit.contain,
                       ),
                       const SizedBox(height: 16),
@@ -100,18 +100,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         s.appName,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 25,
+                          fontSize: 24,
                           fontWeight: FontWeight.w800,
                           color: c.ink,
-                          letterSpacing: -0.2,
                         ),
                       ),
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 24),
 
                       // Flat Architectural arsif Login Panel
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
                           color: c.panel,
                           borderRadius: BorderRadius.circular(16),

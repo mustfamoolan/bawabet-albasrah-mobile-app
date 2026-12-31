@@ -97,7 +97,7 @@ class _InvoicesTreeScreenState extends ConsumerState<InvoicesTreeScreen> {
       children: [
         // Compact Search & Filter Bar
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Column(
             children: [
               TextField(

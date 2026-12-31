@@ -56,7 +56,7 @@ class FloatingDockOverlay extends StatelessWidget {
           Positioned(
             left: 16,
             right: 16,
-            bottom: bottomSafe + 86,
+            bottom: bottomSafe + 88,
             child: IgnorePointer(
               ignoring: !menuOpen,
               child: AnimatedSlide(
@@ -318,15 +318,15 @@ class _LauncherGridTile extends StatelessWidget {
               color: selected ? c.accentFg : c.ink,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 8),
           Text(
             item.label(isAr),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 11,
-              height: 1.15,
+              fontSize: 12,
+              height: 1.2,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               color: selected ? c.ink : c.inkMuted,
             ),

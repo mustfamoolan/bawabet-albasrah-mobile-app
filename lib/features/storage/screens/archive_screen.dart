@@ -260,7 +260,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
       children: [
         // Top Search + View Mode + Category Filters
         Container(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           decoration: BoxDecoration(
             color: c.panel,
             border: Border(bottom: BorderSide(color: c.border, width: 1)),
@@ -271,7 +271,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                 children: [
                   Expanded(
                     child: SizedBox(
-                      height: 40,
+                      height: 44,
                       child: TextField(
                         controller: _searchCtrl,
                         onChanged: _onSearchChanged,
@@ -303,11 +303,11 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                   if (canUpload && st.viewMode == StorageViewMode.all) ...[
                     const SizedBox(width: 8),
                     SizedBox(
-                      height: 40,
+                      height: 44,
                       child: FilledButton.icon(
                         onPressed: () => _promptCreateFolder(isAr),
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 40),
+                          minimumSize: const Size(0, 44),
                           backgroundColor: c.accent,
                           foregroundColor: c.accentFg,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -384,7 +384,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
         // Breadcrumbs + Folder Summary Bar
         if (st.viewMode == StorageViewMode.all)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: c.canvas,
               border: Border(bottom: BorderSide(color: c.border, width: 1)),
@@ -471,7 +471,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                 Text(
                   '${st.total} • ${formatStorageBytes(st.totalBytes)}',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: c.inkMuted,
                   ),
@@ -530,7 +530,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                           onRefresh: () => notifier.refresh(),
                           child: ListView.separated(
                             controller: _scrollCtrl,
-                            padding: const EdgeInsets.fromLTRB(14, 12, 14, 110),
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
                             itemCount:
                                 st.items.length + (st.isLoadingMore ? 1 : 0),
                             separatorBuilder: (_, _) =>
@@ -686,15 +686,15 @@ class _StorageNodeCard extends StatelessWidget {
 
     return Material(
       color: c.floatingSurface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
         onLongPress: onMore,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: c.border, width: 1),
           ),
           child: Row(
@@ -704,7 +704,7 @@ class _StorageNodeCard extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   color: iconColor.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(iconData, size: 21, color: iconColor),
               ),
@@ -742,7 +742,7 @@ class _StorageNodeCard extends StatelessWidget {
                               ? '${node.childrenCount} عنصر • ${formatShortDate(node.updatedAt)}'
                               : '${node.childrenCount} items • ${formatShortDate(node.updatedAt)}')
                           : '${formatStorageBytes(node.sizeBytes)} • ${formatShortDate(node.updatedAt)}',
-                      style: TextStyle(fontSize: 11.5, color: c.inkMuted),
+                      style: TextStyle(fontSize: 12, color: c.inkMuted),
                     ),
                   ],
                 ),
